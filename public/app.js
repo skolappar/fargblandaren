@@ -30,6 +30,8 @@ function kotten(uttryck) {
 function nyckel(ids) { return ids.slice().sort().join('+'); }
 function blandning(ids) {
   if (!ids.length) return null;
+  /* one colour in the bowl is that colour – not "grumlig" */
+  if (ids.length === 1) return D.FARGER[ids[0]];
   return D.BLANDNINGAR[nyckel(ids)] || { namn: 'grumlig', hex: '#7A6A5A' };
 }
 function sokNamn(namn) {
@@ -213,13 +215,15 @@ function sak(namn, f) {
       });
       break;
     case 'gräs':
-      [-42, -16, 10, 36].forEach(function (d, k) {
-        const bend = (k % 2 ? -16 : 16);
-        ctx.beginPath();
-        ctx.moveTo(d, 50);
-        ctx.quadraticCurveTo(d + bend, -6, d + bend * 0.4, -52);
-        grovStroke(ink, 15);
-        grovStroke(f, 9);
+      /* a tuft of pointed blades (the round-capped strokes read as two bean pods) */
+      [[-40, -26, -44], [-22, -6, -58], [-4, 4, -66], [14, 16, -56], [32, 34, -46], [-30, -40, -30], [24, 44, -28]].forEach(function (b) {
+        const x = b[0], tipX = b[1], tipY = b[2];
+        fill(function () {
+          ctx.moveTo(x - 8, 50);
+          ctx.quadraticCurveTo(x - 6, 0, tipX, tipY);
+          ctx.quadraticCurveTo(x + 6, 0, x + 8, 50);
+          ctx.closePath();
+        });
       });
       break;
     case 'gran':
@@ -357,9 +361,12 @@ function startaNiva(nr, tyst) {
   skicka('level', nr + 1);
   $('#nivaKnapp').textContent = niva().namn;
   $('#ruta').hidden = true;
+  /* a level played again counts from zero, so the total never passes the maximum */
+  S.stjarnor[nr] = 0;
   $('#stjarnText').textContent = S.stjarnor[nr];
-  startaBild(tyst);
-  if (!tyst) tala(niva().intro);
+  startaBild(true);
+  /* the level's intro first, then its first question */
+  if (!tyst) { tala(niva().intro); tala(uppgift().q); }
 }
 
 function tryck(pin) {
@@ -446,9 +453,9 @@ function starta() {
   $('#startskarm').hidden = true;
   $('#hud').hidden = false;
   $('#spel').hidden = false;
+  tala(D.FRASER.start);
   startaNiva(0);
   layout();
-  tala(D.FRASER.start);
   skicka('round_start');
 }
 
